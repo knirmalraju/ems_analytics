@@ -1,0 +1,67 @@
+'use client';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useRef } from 'react';
+import { useApp } from '@/context/AppContext';
+import { Icon } from './ui';
+import Panels from './Panels';
+
+const NAV = [['/', 'overview', 'Overview'], ['/analytics', 'analytics', 'Analytics'], ['/clients', 'clients', 'Clients'], ['/rooms', 'rooms', 'Rooms'], ['/discounts', 'discounts', 'Discounts'], ['/bookings', 'bookings', 'Bookings'], ['/reports', 'reports', 'Reports']];
+
+export default function Shell({ children }) {
+  const app = useApp(), path = usePathname(), router = useRouter(), search = useRef(null), main = useRef(null);
+  const { B, D } = app.model, matched = B.filter((b) => b.matched).length / B.length;
+  const title = NAV.find((n) => n[0] === path)?.[2] || 'Settings';
+  useEffect(() => { main.current.scrollTo(0, 0); app.closePanel(); }, [path]); // eslint-disable-line
+  useGlobalEffects(search, app.closePanel);
+  return (
+    <>
+      <div id="nprog" key={path} className="run" />
+      <div className="app">
+        <aside className="side">
+          <div className="brand"><div className="logo">EMS</div><div><b>SkySong EMS</b><small>Analytics workspace</small></div></div>
+          <div className="navgrp">Workspace</div>
+          <nav>{NAV.map(([href, ic, label]) => <Link key={href} href={href} className={`nav ${path === href ? 'on' : ''}`}><Icon name={ic} /><span>{label}</span>{ic === 'bookings' && <span className="badge">{B.length.toLocaleString('en-US')}</span>}</Link>)}</nav>
+          <div className="spacer" />
+          <div className="healthcard"><div className="row"><span>{D.fy}</span><span>{B.length.toLocaleString('en-US')} rows</span></div><div className="bar"><i style={{ width: `${matched * 100}%` }} /></div><small>{(matched * 100).toFixed(1)}% hosts matched · {D.source === 'upload' ? 'uploaded' : 'bundled'} data</small></div>
+          <Link href="/settings" className={`nav ${path === '/settings' ? 'on' : ''}`}><Icon name="settings" /><span>Settings</span></Link>
+        </aside>
+        <main className="main" ref={main}>
+          <header className="topbar">
+            <div className="crumb"><span>Workspace</span><b>{title}</b></div>
+            <label className="search"><Icon name="search" sm /><input ref={search} placeholder="Search bookings, clients, rooms…" onKeyDown={(e) => { if (e.key === 'Enter') { app.setQuery(e.target.value); e.target.value = ''; e.target.blur(); router.push('/bookings'); } }} /><kbd>⌘K</kbd></label>
+            <button className="iconbtn" title="Toggle theme" onClick={() => app.setTheme(app.theme === 'dark' ? 'light' : 'dark')}><Icon name={app.theme === 'dark' ? 'sun' : 'moon'} /></button>
+            <Link className="iconbtn" id="bell" href="/reports" title="Data-quality report"><Icon name="bell" sm /><span className="dot" /></Link>
+          </header>
+          <div className="content view" key={path}>{children}</div>
+        </main>
+      </div>
+      <Panels />
+      <div className={`toast ${app.toast ? 'on' : ''}`}>{app.toast}</div>
+    </>
+  );
+}
+
+/** Tooltip for [data-tip] elements, click ripples and keyboard shortcuts. */
+function useGlobalEffects(search, closePanel) {
+  useEffect(() => {
+    const el = document.createElement('div'); el.className = 'tip'; document.body.appendChild(el);
+    const move = (e) => {
+      const t = e.target.closest?.('[data-tip]'); if (!t) return el.classList.remove('show');
+      if (el.dataset.src !== t.dataset.tip) { el.innerHTML = t.dataset.tip; el.dataset.src = t.dataset.tip; }
+      el.classList.toggle('dk', !!t.closest('[data-dk]')); el.classList.add('show');
+      const w = el.offsetWidth, h = el.offsetHeight; let x = e.clientX + 16, y = e.clientY + 16;
+      if (x + w > innerWidth - 8) x = e.clientX - w - 16; if (y + h > innerHeight - 8) y = e.clientY - h - 16;
+      el.style.left = x + 'px'; el.style.top = y + 'px';
+    };
+    const down = (e) => {
+      el.classList.remove('show');
+      const t = e.target.closest('.nav,.pill,.btn,.seg button,.iconbtn,.pills button,.pager button'); if (!t || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const r = t.getBoundingClientRect(), d = Math.max(r.width, r.height), s = document.createElement('span'); s.className = 'rip';
+      s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`; t.appendChild(s); setTimeout(() => s.remove(), 700);
+    };
+    const key = (e) => { if (e.key === 'Escape') closePanel(); if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); search.current.focus(); } };
+    document.addEventListener('mousemove', move); document.addEventListener('pointerdown', down); document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('mousemove', move); document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key); el.remove(); };
+  }, []); // eslint-disable-line
+}
