@@ -9,8 +9,8 @@ Production: `npm run build && npm start`
     npm run data -- /path/to/folder/with/the/3/xlsx/files
 Or upload the files on the Settings page (stays in your browser).
 
-`src/data/ems.json` holds real bookings and is git-ignored. Run `npm run data` after cloning.
-The build output also contains that data, so do not publish it.
+`public/ems.json` holds real bookings and is git-ignored, so a deployed copy starts empty and users upload their own files on the Settings page.
+Locally, `npm run data` creates it and the app loads it automatically. Do not publish it; anything in `public/` is downloadable.
 
 ## Structure
     src/app/           one folder per page (overview, analytics, clients, rooms, discounts, bookings, reports, settings)

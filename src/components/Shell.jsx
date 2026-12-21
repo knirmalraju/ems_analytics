@@ -10,7 +10,7 @@ const NAV = [['/', 'overview', 'Overview'], ['/analytics', 'analytics', 'Analyti
 
 export default function Shell({ children }) {
   const app = useApp(), path = usePathname(), router = useRouter(), search = useRef(null), main = useRef(null);
-  const { B, D } = app.model, matched = B.filter((b) => b.matched).length / B.length;
+  const { B, D } = app.model, matched = B.length ? B.filter((b) => b.matched).length / B.length : 0;
   const title = NAV.find((n) => n[0] === path)?.[2] || 'Settings';
   useEffect(() => { main.current.scrollTo(0, 0); app.closePanel(); }, [path]); // eslint-disable-line
   useGlobalEffects(search, app.closePanel);
@@ -33,12 +33,22 @@ export default function Shell({ children }) {
             <button className="iconbtn" title="Toggle theme" onClick={() => app.setTheme(app.theme === 'dark' ? 'light' : 'dark')}><Icon name={app.theme === 'dark' ? 'sun' : 'moon'} /></button>
             <Link className="iconbtn" id="bell" href="/reports" title="Data-quality report"><Icon name="bell" sm /><span className="dot" /></Link>
           </header>
-          <div className="content view" key={path}>{children}</div>
+          <div className="content view" key={path}>{app.empty && path !== '/settings' ? <Welcome /> : children}</div>
         </main>
       </div>
       <Panels />
       <div className={`toast ${app.toast ? 'on' : ''}`}>{app.toast}</div>
     </>
+  );
+}
+
+function Welcome() {
+  return (
+    <div className="card" style={{ marginTop: 40, maxWidth: 560, textAlign: 'center', padding: 40, marginInline: 'auto' }}>
+      <h1 style={{ fontSize: 26 }}>Welcome to SkySong EMS</h1>
+      <p className="sub" style={{ margin: '10px 0 22px' }}>No data is loaded yet. Upload the three Excel exports (Net by Booking, Gross by Booking, Gross by Host). They are read in your browser and never leave this computer.</p>
+      <Link href="/settings" className="pill dark">Load Excel files</Link>
+    </div>
   );
 }
 

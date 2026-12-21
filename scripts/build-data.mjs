@@ -1,4 +1,4 @@
-// Rebuilds src/data/ems.json from the three Excel exports:  npm run data -- /path/to/folder
+// Rebuilds public/ems.json from the three Excel exports:  npm run data -- /path/to/folder
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseFiles } from '../src/lib/xlsx.js';
@@ -10,5 +10,5 @@ const files = readdirSync(dir).filter((f) => f.endsWith('.xlsx')).map((name) => 
 });
 const payload = await parseFiles(files);
 delete payload.source;
-writeFileSync(new URL('../src/data/ems.json', import.meta.url), JSON.stringify(payload));
+writeFileSync(new URL('../public/ems.json', import.meta.url), JSON.stringify(payload));
 console.log(`${payload.rows.length} bookings · ${payload.fy}`);

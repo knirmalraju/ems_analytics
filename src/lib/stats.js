@@ -11,11 +11,11 @@ export function buildModel(p) {
     const [y, m, d] = r[0].split('-').map(Number), day = Date.UTC(y, m - 1, d) / 864e5;
     return { i, date: r[0], hour: r[1], hrs: r[2], host: r[3], event: r[4], room: r[5] || '—', pay: r[6], status: r[7], res: r[8], gross: r[9], net: r[10], type: r[11], matched: r[12], day, dow: dow(day), m: r[0].slice(0, 7), disc: r[9] - r[10] };
   });
-  const minDay = Math.min(...B.map((b) => b.day)), maxDay = Math.max(...B.map((b) => b.day)), f = dayDate(minDay);
+  const days = B.map((b) => b.day), minDay = days.length ? Math.min(...days) : 0, maxDay = days.length ? Math.max(...days) : 0, f = dayDate(minDay);
   const FYSTART = Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), 1) / 864e5;
   const tg = {}; B.forEach((b) => (tg[b.type] = (tg[b.type] || 0) + b.gross));
   const SEGS = Object.keys(tg).sort((a, b) => tg[b] - tg[a]), MONTHS = [];
-  for (let t = dayDate(FYSTART); t <= dayDate(maxDay); t = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 1))) MONTHS.push(t.toISOString().slice(0, 7));
+  if (B.length) for (let t = dayDate(FYSTART); t <= dayDate(maxDay); t = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 1))) MONTHS.push(t.toISOString().slice(0, 7));
   return { D: p, B, SEGS, MONTHS, minDay, maxDay, FYSTART };
 }
 

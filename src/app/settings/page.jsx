@@ -22,7 +22,7 @@ export default function Settings() {
     <PageHeader filters={false} title="Settings" sub="Appearance and data sources" />
     <div className="grid g2">
       <Card i={2} title="Appearance"><div className="metric"><span>Theme</span><Seg value={app.theme} onChange={app.setTheme} options={[['light', 'Light'], ['dark', 'Dark']]} /><span /></div>{row('Shortcuts', '⌘K search · Esc close')}</Card>
-      <Card i={3} title="Data source">{row('Fiscal year', D.fy)}{row('Period', D.period)}{row('Bookings', num(B.length))}{row('Source', D.source === 'upload' ? 'Uploaded in browser' : 'Bundled')}{D.source === 'upload' && <button className="btn ghost" onClick={() => app.setData(null)}>Reset to bundled data</button>}</Card>
+      <Card i={3} title="Data source">{row('Fiscal year', D.fy)}{row('Period', D.period)}{row('Bookings', num(B.length))}{row('Source', { upload: 'Uploaded in browser', none: 'None yet' }[D.source] || 'Local file')}{D.source === 'upload' && <button className="btn ghost" onClick={() => app.setData(null)}>Reset to bundled data</button>}</Card>
     </div>
     <div className="sec"><h2>Load new Excel exports</h2><span>Net Sales by Booking · Gross Sales by Booking · Gross Sales by Host</span></div>
     <Card i={4}>
