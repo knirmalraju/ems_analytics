@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { useApp } from '@/context/AppContext';
-import { Icon } from './ui';
+import { Icon, Seg } from './ui';
+import { fyShort } from '@/lib/stats';
 import Panels from './Panels';
 
 const NAV = [['/', 'overview', 'Overview'], ['/analytics', 'analytics', 'Analytics'], ['/clients', 'clients', 'Clients'], ['/rooms', 'rooms', 'Rooms'], ['/discounts', 'discounts', 'Discounts'], ['/bookings', 'bookings', 'Bookings'], ['/reports', 'reports', 'Reports']];
@@ -29,7 +30,8 @@ export default function Shell({ children }) {
         <main className="main" ref={main}>
           <header className="topbar">
             <div className="crumb"><span>Workspace</span><b>{title}</b></div>
-            <label className="search"><Icon name="search" sm /><input ref={search} placeholder="Search bookings, clients, rooms…" onKeyDown={(e) => { if (e.key === 'Enter') { app.setQuery(e.target.value); e.target.value = ''; e.target.blur(); router.push('/bookings'); } }} /><kbd>⌘K</kbd></label>
+            {app.model.fyList.length > 1 && <div style={{ marginLeft: 'auto' }}><YearPicker /></div>}
+            <label className="search" style={app.model.fyList.length > 1 ? { marginLeft: 0 } : undefined}><Icon name="search" sm /><input ref={search} placeholder="Search bookings, clients, rooms…" onKeyDown={(e) => { if (e.key === 'Enter') { app.setQuery(e.target.value); e.target.value = ''; e.target.blur(); router.push('/bookings'); } }} /><kbd>⌘K</kbd></label>
             <button className="iconbtn" title="Toggle theme" onClick={() => app.setTheme(app.theme === 'dark' ? 'light' : 'dark')}><Icon name={app.theme === 'dark' ? 'sun' : 'moon'} /></button>
             <Link className="iconbtn" id="bell" href="/reports" title="Data-quality report"><Icon name="bell" sm /><span className="dot" /></Link>
           </header>
@@ -40,6 +42,13 @@ export default function Shell({ children }) {
       <div className={`toast ${app.toast ? 'on' : ''}`}>{app.toast}</div>
     </>
   );
+}
+
+/** Buttons for up to 3 fiscal years, a dropdown beyond that. */
+function YearPicker() {
+  const { model, setFyKey } = useApp(), value = model.sel || 'all', opts = [...model.fyList.map((f) => [f, fyShort(f)]), ['all', 'All years']];
+  if (model.fyList.length <= 3) return <Seg value={value} onChange={setFyKey} options={opts} />;
+  return <label className="pill on" style={{ cursor: 'pointer' }}><Icon name="bookings" sm /> Year <select value={value} onChange={(e) => setFyKey(e.target.value)}>{opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>;
 }
 
 function Welcome() {

@@ -1,22 +1,39 @@
 import { money, pct, num, MON, DOWL, dayDate, fmtDay, fmtHour } from './charts';
 
 export const MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-export const SEGCOL = ['#e5421b', '#141414', '#f5ae96', '#9a9a95', '#5a5a56', '#c9c9c4'];
+/** Distinct category colours (orange, crimson, green, blue, purple, teal), in segment order. */
+export const SEGCOL = ['#f28e2b', '#c2335a', '#7cb518', '#2d9cdb', '#8e6bbf', '#14b8a6'];
 export const dow = (day) => (dayDate(day).getUTCDay() + 6) % 7;
-export const monthName = (m) => MONL[+m.slice(5) - 1];
-export const monthShort = (m) => MON[+m.slice(5) - 1];
+let MULTI = false; // true while several fiscal years are shown together (month labels then carry the year)
+export const monthName = (m) => MONL[+m.slice(5) - 1] + (MULTI ? ' ' + m.slice(0, 4) : '');
+export const monthShort = (m) => MON[+m.slice(5) - 1] + (MULTI ? " '" + m.slice(2, 4) : '');
+export const fyOfDate = (d) => { const y = +d.slice(0, 4), m = +d.slice(5, 7), s = m >= 7 ? y : y - 1; return `FY${s}-${s + 1}`; };
+export const fyShort = (fy) => 'FY' + fy.slice(-2);
+/** Colour per fiscal year: the latest is always the accent, earlier years get distinct hues. */
+export const fyColor = (i, n) => ['#e5421b', '#2d9cdb', '#7cb518', '#8e6bbf'][(n - 1 - i) % 4];
+const fyStartDay = (fy) => Date.UTC(+fy.slice(2, 6), 6, 1) / 864e5;
 
-export function buildModel(p) {
-  const B = p.rows.map((r, i) => {
+/** fyKey: 'latest' | 'all' | a label such as 'FY2024-2025'. */
+export function buildModel(p, fyKey = 'latest') {
+  const yrs = p.years || [{ fy: p.fy, period: p.period, hostFile: p.hostFile, fileTotals: p.fileTotals, hostTypes: p.hostTypes, warnings: p.warnings || [] }];
+  const fyOf = fyOfDate;
+  const ALL = p.rows.map((r, i) => {
     const [y, m, d] = r[0].split('-').map(Number), day = Date.UTC(y, m - 1, d) / 864e5;
-    return { i, date: r[0], hour: r[1], hrs: r[2], host: r[3], event: r[4], room: r[5] || '—', pay: r[6], status: r[7], res: r[8], gross: r[9], net: r[10], type: r[11], matched: r[12], day, dow: dow(day), m: r[0].slice(0, 7), disc: r[9] - r[10] };
+    return { i, date: r[0], hour: r[1], hrs: r[2], host: r[3], event: r[4], room: r[5] || '—', pay: r[6], status: r[7], res: r[8], gross: r[9], net: r[10], type: r[11], matched: r[12], day, dow: dow(day), m: r[0].slice(0, 7), disc: r[9] - r[10], fy: fyOf(r[0]) };
   });
-  const days = B.map((b) => b.day), minDay = days.length ? Math.min(...days) : 0, maxDay = days.length ? Math.max(...days) : 0, f = dayDate(minDay);
-  const FYSTART = Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), 1) / 864e5;
-  const tg = {}; B.forEach((b) => (tg[b.type] = (tg[b.type] || 0) + b.gross));
+  const fyList = [...new Set(ALL.map((b) => b.fy))].sort(), sel = fyKey === 'all' ? null : fyList.includes(fyKey) ? fyKey : fyList.at(-1) || null;
+  const B = sel ? ALL.filter((b) => b.fy === sel) : ALL;
+  const days = B.map((b) => b.day), minDay = days.length ? Math.min(...days) : 0, maxDay = days.length ? Math.max(...days) : 0;
+  const FYSTART = B.length ? fyStartDay(sel || fyList[0]) : 0, curFYStart = B.length ? fyStartDay(sel || fyList.at(-1)) : 0, allMin = ALL.length ? Math.min(...ALL.map((b) => b.day)) : 0;
+  const tg = {}; ALL.forEach((b) => (tg[b.type] = (tg[b.type] || 0) + b.gross));
   const SEGS = Object.keys(tg).sort((a, b) => tg[b] - tg[a]), MONTHS = [];
   if (B.length) for (let t = dayDate(FYSTART); t <= dayDate(maxDay); t = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 1))) MONTHS.push(t.toISOString().slice(0, 7));
-  return { D: p, B, SEGS, MONTHS, minDay, maxDay, FYSTART };
+  MULTI = !sel && fyList.length > 1;
+  const pick = yrs.filter((y) => !sel || y.fy === sel), sum = (k) => pick.some((y) => y.fileTotals?.[k] != null) ? pick.reduce((a, y) => a + (y.fileTotals?.[k] || 0), 0) : undefined;
+  const hostFile = {}; pick.forEach((y) => Object.entries(y.hostFile || {}).forEach(([h, v]) => (hostFile[h] = (hostFile[h] || 0) + v)));
+  const D = { ...p, years: yrs, fy: sel || (fyList.length > 1 ? `${fyShort(fyList[0])} – ${fyShort(fyList.at(-1))}` : fyList[0] || p.fy), period: sel ? pick[0]?.period || p.period : fyList.length > 1 ? `${(yrs[0].period || '').split(' – ')[0]} – ${(yrs.at(-1).period || '').split(' – ')[1] || ''}` : p.period,
+    hostFile, fileTotals: { gross: sum('gross'), net: sum('net'), host: sum('host') }, warnings: pick.flatMap((y) => y.warnings || []) };
+  return { D, B, ALL, SEGS, MONTHS, minDay, maxDay, FYSTART, curFYStart, allMin, fyList, sel };
 }
 
 export function agg(a) {
@@ -33,17 +50,23 @@ export const bucket = (rows, w, step, fn) => { const g = Array.from({ length: Ma
 export const median = (a) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 export const countByDay = (rows) => { const c = {}; rows.forEach((b) => (c[b.day] = (c[b.day] || 0) + 1)); return c; };
 
-export function periodWindow({ maxDay }, grain) {
-  const e = dayDate(maxDay), Y = e.getUTCFullYear(), M = e.getUTCMonth();
-  if (grain === 'week') return { cur: [maxDay - 6, maxDay], prev: [maxDay - 13, maxDay - 7], step: 1, title: `${fmtDay(maxDay - 6)} – ${fmtDay(maxDay, true)}`, vs: 'the previous 7 days' };
-  const span = grain === 'month' ? 1 : 3, cs = Date.UTC(Y, M - span + 1, 1) / 864e5, ps = Date.UTC(Y, M - 2 * span + 1, 1) / 864e5;
-  let title, vs;
-  if (grain === 'month') { title = `${MONL[M]} ${Y}`; vs = MONL[(M + 11) % 12]; }
-  else {
-    const aligned = (M - 6 + 12) % 3 === 2, q = Math.floor(((M - 6 + 12) % 12) / 3) + 1, fy = String(M >= 6 ? Y + 1 : Y).slice(2);
-    title = aligned ? `FY${fy} Q${q}` : `${MON[dayDate(cs).getUTCMonth()]} – ${MON[M]} ${Y}`; vs = aligned ? `Q${q === 1 ? 4 : q - 1}` : 'the previous 3 months';
-  }
-  return { cur: [cs, maxDay], prev: [ps, cs - 1], step: grain === 'quarter' ? 7 : 1, title, vs };
+/** Quarters (1-4) of the current fiscal year that have data. */
+export function quartersAvailable({ maxDay, curFYStart }) {
+  const e = dayDate(maxDay), s0 = dayDate(curFYStart);
+  return Math.max(1, Math.min(4, Math.floor(((e.getUTCFullYear() - s0.getUTCFullYear()) * 12 + e.getUTCMonth() - s0.getUTCMonth()) / 3) + 1));
+}
+/** grain: year | quarter | month | week. q: 1-4 for a specific fiscal quarter (default: latest).
+ *  The comparison window is the previous equivalent period, even when it falls in an earlier fiscal year. */
+export function periodWindow(model, grain, q) {
+  const { maxDay, curFYStart, allMin } = model, e = dayDate(maxDay), Y = e.getUTCFullYear(), M = e.getUTCMonth(), s0 = dayDate(curFYStart), Y0 = s0.getUTCFullYear(), M0 = s0.getUTCMonth();
+  const fy = String(M0 >= 6 ? Y0 + 1 : Y0).slice(2), day = (y, m) => Date.UTC(y, m, 1) / 864e5;
+  const done = (w) => ({ ...w, none: w.prev[1] < allMin, vs: w.prev[1] < allMin ? 'no earlier data loaded' : w.vs });
+  if (grain === 'year' && !model.sel && model.fyList.length > 1) return done({ cur: [allMin, maxDay], prev: [allMin - 366, allMin - 1], step: 14, title: `${fyShort(model.fyList[0])}–${fyShort(model.fyList.at(-1))} combined`, vs: 'earlier years' });
+  if (grain === 'year') { const ps = day(Y0 - 1, M0); return done({ cur: [curFYStart, maxDay], prev: [ps, ps + (maxDay - curFYStart)], step: 7, title: `FY${fy} full year`, vs: `FY${String(+fy - 1).padStart(2, '0')}` }); }
+  if (grain === 'week') return done({ cur: [maxDay - 6, maxDay], prev: [maxDay - 13, maxDay - 7], step: 1, title: `${fmtDay(maxDay - 6)} – ${fmtDay(maxDay, true)}`, vs: 'the previous 7 days' });
+  if (grain === 'month') return done({ cur: [day(Y, M), maxDay], prev: [day(Y, M - 1), day(Y, M) - 1], step: 1, title: `${MONL[M]} ${Y}`, vs: MONL[(M + 11) % 12] });
+  const qq = Math.min(Math.max(1, q || quartersAvailable(model)), quartersAvailable(model)), cs = day(Y0, M0 + 3 * (qq - 1));
+  return done({ cur: [cs, Math.min(maxDay, day(Y0, M0 + 3 * qq) - 1)], prev: [day(Y0, M0 + 3 * (qq - 2)), cs - 1], step: 7, title: `FY${fy} Q${qq}`, vs: qq > 1 ? `Q${qq - 1}` : `FY${String(+fy - 1).padStart(2, '0')} Q4` });
 }
 
 export function streaks({ FYSTART, maxDay }, counts) {

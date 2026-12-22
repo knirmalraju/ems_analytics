@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { calendar, iso3d, line, bars, money, moneyK, pct, num, DOW, DOWL, fmtDay, fmtHour } from '@/lib/charts';
 import { agg, countByDay, dow, groups, hostStats, median, monthName, monthShort, streaks, tipRow, weekdayOccurrences } from '@/lib/stats';
-import { ExportButton, HBar, Html, Icon, Mini, Seg, SegTag, StatusTag } from './ui';
+import { CopyImage, ExportButton, HBar, Html, Icon, Mini, Seg, SegTag, StatusTag } from './ui';
 
-const Block = ({ title, right, children }) => <div className="card">{title && <div className="hd"><h3>{title}</h3><div className="r">{right}</div></div>}{children}</div>;
+const Block = ({ title, right, children }) => <div className="card">{title && <div className="hd"><h3>{title}</h3><div className="r">{right}<CopyImage /></div></div>}{children}</div>;
 const Stat = ({ label, value, unit, acc }) => <div><small>{label}</small><b className={acc ? 'acc' : ''}>{value}{unit && <em>{unit}</em>}</b></div>;
 
 export default function Panels() {
@@ -42,13 +42,13 @@ function Days({ app, mode, setMode }) {
     right: <><Seg value={mode} onChange={setMode} options={[['3d', '3D'], ['grid', 'Grid']]} /><ExportButton kind="bookings" className="pill">CSV</ExportButton></>,
     body: <>
       <div className="stat4"><Stat label="Year total" value={num(rows.length)} unit="bookings" acc /><Stat label="Busiest day" value={busiest[1]} unit={fmtDay(+busiest[0])} /><Stat label="Longest streak" value={st.longest} unit="bus. days" /><Stat label="Current streak" value={st.current} unit="bus. days" /></div>
-      <Block><Html key={mode} html={heat} onClick={(e) => { const c = e.target.closest('[data-day]'); if (c) app.openPanel({ type: 'day', day: +c.dataset.day }); }} /><div className="note">Hover for details{mode === 'grid' ? ' · click a cell to open that day' : ''}</div></Block>
+      <Block title="Daily bookings" right={<span className="note">{mode === '3d' ? '3D view' : 'Calendar'}</span>}><Html key={mode} html={heat} onClick={(e) => { const c = e.target.closest('[data-day]'); if (c) app.openPanel({ type: 'day', day: +c.dataset.day }); }} /><div className="note">Hover for details{mode === 'grid' ? ' · click a cell to open that day' : ''}</div></Block>
       <div className="grid g2" style={{ gap: 12 }}>
-        <Block title="Weekday rhythm"><Html html={bars({ labels: DOW.map((d) => d[0]), vals: avg, w: 240, h: 150, fmtY: (v) => v.toFixed(0), tip: (i) => `<div class="th">${DOWL[i]}</div><div class="big2">${avg[i].toFixed(1)}</div>` })} /><div className="note">{DOWL[avg.indexOf(Math.max(...avg))]}s peak · avg per day</div></Block>
+        <Block title="Weekday rhythm"><Html html={bars({ labels: DOW.map((d) => d[0]), vals: avg, w: 240, h: 160, fmtY: (v) => v.toFixed(0), fmtV: (v) => v.toFixed(1), tip: (i) => `<div class="th">${DOWL[i]}</div><div class="big2">${avg[i].toFixed(1)}</div>` })} /><div className="note">{DOWL[avg.indexOf(Math.max(...avg))]}s peak · avg per day</div></Block>
         <Block title="Booking length" right={<span className="chip">Median {median(rows.map((b) => b.hrs)).toFixed(1)}h</span>}><Html html={bars({ labels: bands.map((b) => b[0]), vals: bc, w: 240, h: 150, tip: (i) => `<div class="th">${bands[i][0]}</div><div class="big2">${num(bc[i])}</div>` })} /><div className="note">{pct((bc[0] + bc[1]) / (rows.length || 1))} under 4 hours</div></Block>
       </div>
-      <Block title="Throughput · weekly" right={<span className="chip">Tentative {wt.reduce((a, b) => a + b, 0)}</span>}><Html html={line({ labels: wk.map((s) => fmtDay(s)), series: [{ vals: wt, color: 'var(--mute2)', dash: 1 }, { vals: wr, color: 'var(--acc)', area: 1 }], w: 500, h: 190, fmtY: (v) => num(v), tip: (i) => `<div class="th">Week of ${fmtDay(wk[i])}</div>${tipRow('var(--acc)', 'Reserved', wr[i])}${tipRow('var(--mute2)', 'Tentative', wt[i])}` })} /></Block>
-      <Block title="Most active clients" right={<span className="note">last 8 weeks</span>}><table><thead><tr><th>Client</th><th className="r">Bookings</th><th className="r">Net</th><th className="r">8 wks</th></tr></thead><tbody>{hs.map((h) => <tr key={h.host} className="click" onClick={() => app.openPanel({ type: 'client', host: h.host })}><td><span className="nm" style={{ maxWidth: 190 }}>{h.host}</span></td><td className="r"><b>{h.n}</b></td><td className="r">{moneyK(h.net)}</td><td className="r"><Mini w={56} values={wk.slice(-8).map((s) => h.rows.filter((b) => b.day >= s && b.day < s + 7).length)} /></td></tr>)}</tbody></table></Block>
+      <Block title="Throughput · weekly" right={<span className="chip">Tentative {wt.reduce((a, b) => a + b, 0)}</span>}><Html html={line({ labels: wk.map((s) => fmtDay(s)), series: [{ name: 'Tentative', vals: wt, color: 'var(--mute2)', dash: 1 }, { name: 'Reserved', vals: wr, color: 'var(--acc)', area: 1 }], w: 500, h: 190, fmtY: (v) => num(v), tip: (i) => `<div class="th">Week of ${fmtDay(wk[i])}</div>${tipRow('var(--acc)', 'Reserved', wr[i])}${tipRow('var(--mute2)', 'Tentative', wt[i])}` })} /></Block>
+      <Block title="Most active clients" right={<span className="note">last 8 weeks</span>}><table><thead><tr><th>Client</th><th className="r">Bookings</th><th className="r">Net</th><th className="r">8 wks</th></tr></thead><tbody>{hs.map((h) => <tr key={h.host} className="click" onClick={() => app.openPanel({ type: 'client', host: h.host })}><td><span className="nm" style={{ maxWidth: 190 }}>{h.host}</span></td><td className="r"><b>{h.n}</b></td><td className="r">{moneyK(h.net)}</td><td className="r">{(() => { const w8 = wk.slice(-8), v8 = w8.map((s) => h.rows.filter((b) => b.day >= s && b.day < s + 7).length); return <Mini w={56} values={v8} tips={w8.map((s, i) => `<div class="th">Week of ${fmtDay(s)}</div><div class="big2">${v8[i]} bookings</div>`)} />; })()}</td></tr>)}</tbody></table></Block>
     </>,
   };
 }

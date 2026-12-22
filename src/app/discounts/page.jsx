@@ -1,7 +1,7 @@
 'use client';
 import { useApp } from '@/context/AppContext';
 import { line, bars, groupBars, money, moneyK, num, pct, esc } from '@/lib/charts';
-import { agg, groups, hostStats, monthName, monthShort, tipRow } from '@/lib/stats';
+import { agg, groups, hostStats, monthName, monthShort, tipRow, SEGCOL } from '@/lib/stats';
 import { Card, HBar, Html, PageHeader, SegTag } from '@/components/ui';
 
 export default function Discounts() {
@@ -15,13 +15,13 @@ export default function Discounts() {
     <PageHeader title="Discounts" sub="Where gross list price turns into net revenue, and who gets the most off" />
     <div className="grid g4">{kpis.map(([l, v, s], i) => <Card key={l} i={i + 3} className="kpi"><div className="lbl">{l}</div><div className="v"><div className="num">{v}</div></div><div className="note" style={{ marginTop: 10 }}>{s}</div></Card>)}</div>
     <div className="grid g2" style={{ marginTop: 14 }}>
-      <Card title="Gross vs net by segment"><Html html={groupBars({ labels: sg.map((s) => s.t.replace('SkySong ', 'SS ')), a: sg.map((s) => s.gross), b: sg.map((s) => s.net), w: 520, h: 250, tip: (i) => `<div class="th">${esc(sg[i].t)}</div>${tipRow('var(--acc3)', 'Gross', money(sg[i].gross))}${tipRow('var(--acc)', 'Net', money(sg[i].net))}` })} /></Card>
-      <Card title="How deep are the discounts?" note="bookings"><Html html={bars({ labels: bs.map((b) => b[0]), vals: dc, w: 520, h: 250, hi: 5, tip: (i) => `<div class="th">${bs[i][0]} off</div><div class="big2">${num(dc[i])}</div>` })} /></Card>
+      <Card title="Gross vs net by segment"><Html html={groupBars({ labels: sg.map((s) => s.t.replace('SkySong ', 'SS ')), a: sg.map((s) => s.gross), b: sg.map((s) => s.net), colors: sg.map((s) => SEGCOL[model.SEGS.indexOf(s.t) % 6]), legend: ['Gross', 'Net'], w: 520, h: 270, tip: (i) => `<div class="th">${esc(sg[i].t)}</div>${tipRow('var(--acc3)', 'Gross', money(sg[i].gross))}${tipRow('var(--acc)', 'Net', money(sg[i].net))}` })} /></Card>
+      <Card title="How deep are the discounts?" note="bookings"><Html html={bars({ labels: bs.map((b) => b[0]), vals: dc, w: 520, h: 270, hi: 5, tip: (i) => `<div class="th">${bs[i][0]} off</div><div class="big2">${num(dc[i])}</div>` })} /></Card>
     </div>
     <div className="grid g21" style={{ marginTop: 14 }}>
       <Card title="Most discounted clients"><div style={{ overflow: 'auto' }}><table><thead><tr><th>Client</th><th>Segment</th><th className="r">Gross</th><th className="r">Net</th><th className="r">Discount</th><th className="r">Rate</th></tr></thead><tbody>{top.map((h) => <tr key={h.host} className="click" onClick={() => app.openPanel({ type: 'client', host: h.host })}><td><span className="nm">{h.host}</span></td><td><SegTag type={h.type} /></td><td className="r">{money(h.gross)}</td><td className="r">{money(h.net)}</td><td className="r"><b>{money(h.disc)}</b></td><td className="r">{pct(h.rate)}</td></tr>)}</tbody></table></div></Card>
       <div className="grid" style={{ alignContent: 'start' }}>
-        <Card title="Discount rate by month"><Html html={line({ labels: MONTHS.map(monthShort), xEvery: 1, h: 220, fmtY: (v) => (v * 100).toFixed(0) + '%', series: [{ vals: mr.map((x) => x.rate), color: 'var(--acc)', area: 1 }], tip: (i) => `<div class="th">${monthName(MONTHS[i])}</div>${tipRow('var(--acc)', 'Discount rate', pct(mr[i].rate, 1))}` })} /></Card>
+        <Card title="Discount rate by month"><Html html={line({ labels: MONTHS.map(monthShort), xEvery: 1, w: 430, h: 240, fmtY: (v) => (v * 100).toFixed(0) + '%', series: [{ name: 'Discount rate', vals: mr.map((x) => x.rate), color: 'var(--acc)', area: 1 }], tip: (i) => `<div class="th">${monthName(MONTHS[i])}</div>${tipRow('var(--acc)', 'Discount rate', pct(mr[i].rate, 1))}` })} /></Card>
         <Card title="Discount by payment type"><HBar dark nw={130} rows={pays.map((p) => ({ n: p.name, v: p.disc, t: moneyK(p.disc) }))} /></Card>
       </div>
     </div>
