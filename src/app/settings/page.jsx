@@ -29,7 +29,7 @@ export default function Settings() {
     <Card i={4}>
       <label className={`drop ${over ? 'over' : ''}`} style={{ display: 'block' }} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
         <Icon name="upload" /><div style={{ fontWeight: 600 }}>Drop the Excel files here, or click to browse</div><div className="note">3 files per fiscal year (Gross by Booking, Net by Booking, Gross by Host), .xlsx or .xls. Add several years at once. Read in your browser, nothing is sent anywhere.</div>
-        <input type="file" accept=".xlsx,.xls" multiple hidden onChange={(e) => add(e.target.files)} />
+        <input type="file" accept=".xlsx,.xls,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden onChange={(e) => add(e.target.files)} />
       </label>
       <div className="files">{files.map((f) => <div key={f.name}><span>{f.name}</span><button className="note" onClick={() => setFiles(files.filter((x) => x !== f))}>Remove</button></div>)}</div>
       <div style={{ marginTop: 12, display: 'flex', gap: 10, alignItems: 'center' }}><button className="btn" disabled={files.length < 3 || files.length % 3 !== 0 || busy} onClick={run}>Analyse files</button><span className="note">{msg || (files.length % 3 ? `${files.length} files. Each fiscal year needs 3.` : `${files.length} files · ${files.length / 3} fiscal year${files.length === 3 ? '' : 's'}`)}</span></div>
