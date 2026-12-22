@@ -31,6 +31,7 @@ export default function Reports() {
       <Card i={3} title="Reconciliation & data quality">{checks.map(([ok, t, s, v], i) => <div key={t} className="check" style={{ '--d': `${260 + i * 60}ms` }}><span className={`mk ${ok ? '' : 'warn'}`}><Icon name={ok ? 'check' : 'alert'} sm /></span><div><b>{t}</b><small>{s}</small></div><span className="val">{v}</span></div>)}</Card>
       <Card i={4} title="Insights"><div className="insights">{insights(model).map(([ic, text, good], i) => <div key={i} className={`ins ${good ? 'good' : ''}`} style={{ '--d': `${300 + i * 60}ms` }}><span className="ic"><Icon name={ic} sm /></span><span>{text}</span></div>)}</div></Card>
     </div>
+    {D.warnings?.length > 0 && <div style={{ marginTop: 14 }}><Card title="Warnings from the source files" note={`${D.warnings.length}`}>{D.warnings.map((w) => <div key={w} className="check"><span className="mk warn"><Icon name="alert" sm /></span><div><small style={{ color: 'var(--ink)' }}>{w}</small></div><span /></div>)}</Card></div>}
     {diffs.length > 0 && <div style={{ marginTop: 14 }}><Card title="Hosts that differ between booking files and Host file"><table><thead><tr><th>Host</th><th className="r">Booking files</th><th className="r">Host file</th><th className="r">Difference</th></tr></thead><tbody>{diffs.slice(0, 12).map((x) => <tr key={x.h}><td><span className="nm">{x.h}</span></td><td className="r">{money(x.b)}</td><td className="r">{money(x.f)}</td><td className="r"><b>{money(x.d)}</b></td></tr>)}</tbody></table></Card></div>}
   </>;
 }
