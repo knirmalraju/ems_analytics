@@ -88,7 +88,7 @@ export function PageHeader({ title, sub, grain, filters = true }) {
       <Reveal as="p" i={1} className="sub">{sub}</Reveal>
       {filters && (
         <Reveal i={2} className="toolbar">
-          {grain && <Seg sm={false} value={app.grain} onChange={app.setGrain} options={[['year', 'Year'], ['quarter', 'Quarter'], ['month', 'Month'], ['week', 'Week']]} />}
+          {grain && <Seg sm={false} value={app.grain} onChange={app.setGrain} options={app.model.sel === null && app.model.fyList.length > 1 ? [['year', 'All years combined']] : [['year', 'Year'], ['quarter', 'Quarter'], ['month', 'Month'], ['week', 'Week']]} />}
           {grain && app.grain === 'quarter' && <Seg sm={false} value={app.quarter ?? quartersAvailable(app.model)} onChange={app.setQuarter} options={Array.from({ length: quartersAvailable(app.model) }, (_, i) => [i + 1, `Q${i + 1}`])} />}
           <label className={`pill ${app.seg !== 'All' ? 'on' : ''}`}><Icon name="filter" sm /> Segment <select value={app.seg} onChange={(e) => app.setSeg(e.target.value)}>{['All', ...app.model.SEGS].map((s) => <option key={s}>{s}</option>)}</select></label>
           <label className={`pill ${app.status !== 'All' ? 'on' : ''}`}>Status <select value={app.status} onChange={(e) => app.setStatus(e.target.value)}>{['All', 'Reserved', 'Tentative'].map((s) => <option key={s}>{s}</option>)}</select></label>

@@ -41,6 +41,17 @@ export function AppProvider({ children }) {
   const setTheme = useCallback((t) => { setThemeState(t); document.documentElement.dataset.theme = t; store.set('ems-theme', t); }, []);
   const setData = useCallback((p) => { store.set('ems-data', p ? JSON.stringify(p) : null); setSeg('All'); setFyKey('latest'); setPanels([]); if (p) setPayload(p); else loadBundled().then((b) => setPayload(b || EMPTY)); }, []);
 
+  /** Adds newly analysed fiscal years to the data already loaded. A year that is loaded again is replaced, the others are kept. */
+  const mergeData = useCallback((p) => {
+    const yearsOf = (x) => x.years || (x.rows.length ? [{ fy: x.fy, period: x.period, hostFile: x.hostFile, fileTotals: x.fileTotals, hostTypes: x.hostTypes, warnings: x.warnings || [] }] : []);
+    const add = yearsOf(p), addFys = new Set(add.map((y) => y.fy));
+    const years = [...yearsOf(payload).filter((y) => !addFys.has(y.fy)), ...add].sort((a, b) => (a.fy < b.fy ? -1 : 1)), last = years.at(-1);
+    const rows = [...payload.rows.filter((r) => !addFys.has(fyOfDate(r[0]))), ...p.rows];
+    const next = { ...p, rows, years, fy: last.fy, period: last.period, hostFile: last.hostFile, fileTotals: last.fileTotals, hostTypes: last.hostTypes, warnings: last.warnings || [], source: 'upload' };
+    store.set('ems-data', JSON.stringify(next)); setPayload(next); setSeg('All'); setFyKey('latest'); setPanels([]);
+    return years.length;
+  }, [payload]);
+
   /** Drops one fiscal year from the loaded data (kept in this browser, the source files are never touched). */
   const removeYear = useCallback((fy) => {
     const yrs = (payload.years || [{ fy: payload.fy, period: payload.period, hostFile: payload.hostFile, fileTotals: payload.fileTotals, hostTypes: payload.hostTypes }]).filter((y) => y.fy !== fy);
@@ -50,7 +61,7 @@ export function AppProvider({ children }) {
   }, [payload]);
 
   const value = {
-    model, rows, allRows, removeYear, fyKey, setFyKey, empty: !payload.rows.length, seg, setSeg, status, setStatus, grain, setGrain, quarter, setQuarter, theme, setTheme, setData, query, setQuery, toast, setToast,
+    model, rows, allRows, removeYear, mergeData, fyKey, setFyKey, empty: !payload.rows.length, seg, setSeg, status, setStatus, grain: model.sel === null && model.fyList.length > 1 ? 'year' : grain, setGrain, quarter, setQuarter, theme, setTheme, setData, query, setQuery, toast, setToast,
     panels, openPanel: (p) => setPanels((s) => [...s, p]), backPanel: () => setPanels((s) => s.slice(0, -1)), closePanel: () => setPanels([]),
   };
   return <Ctx.Provider value={value}>{ready && children}</Ctx.Provider>;
