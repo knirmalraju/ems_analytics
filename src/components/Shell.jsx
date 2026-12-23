@@ -6,6 +6,7 @@ import { useApp } from '@/context/AppContext';
 import { Icon, Seg } from './ui';
 import { fyShort } from '@/lib/stats';
 import Panels from './Panels';
+import Chat from './Chat';
 
 const NAV = [['/', 'overview', 'Overview'], ['/analytics', 'analytics', 'Analytics'], ['/clients', 'clients', 'Clients'], ['/rooms', 'rooms', 'Rooms'], ['/discounts', 'discounts', 'Discounts'], ['/bookings', 'bookings', 'Bookings'], ['/reports', 'reports', 'Reports']];
 
@@ -39,6 +40,7 @@ export default function Shell({ children }) {
         </main>
       </div>
       <Panels />
+      {!app.empty && <Chat />}
       <div className={`toast ${app.toast ? 'on' : ''}`}>{app.toast}</div>
     </>
   );
